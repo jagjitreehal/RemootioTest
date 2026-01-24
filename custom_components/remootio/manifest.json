@@ -2,11 +2,11 @@
   "domain": "remootio",
   "name": "Remootio",
   "codeowners": [
-    "@YOUR_GITHUB_USERNAME"
+    "jagjitreehal"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/YOUR_GITHUB_USERNAME/ha-remootio",
-  "issue_tracker": "https://github.com/YOUR_GITHUB_USERNAME/ha-remootio/issues",
+  "documentation": "https://github.com/jagjitreehal/RemootioTest",
+  "issue_tracker": "https://github.com/jagjitreehal/RemootioTest/issues",
   "iot_class": "local_push",
   "version": "0.1.0",
   "zeroconf": [
