@@ -6,7 +6,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
 from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -15,8 +19,13 @@ from .data import RemootioConfigEntry
 from .entity import RemootioEntity
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RemootioSensorDescription(SensorEntityDescription):
+    """Describes a Remootio sensor.
+
+    kw_only=True avoids dataclass init ordering issues with base description defaults.
+    """
+
     value_fn: Callable[[dict[str, Any]], Any]
 
 
@@ -111,7 +120,6 @@ class RemootioSensor(RemootioEntity, SensorEntity):
             return {k: v for k, v in event.items() if k not in ("type",)}
         if self.entity_description.key == "state":
             resp = (self.coordinator.data or {}).get("last_response") or {}
-            # Provide helpful debug attributes without leaking secrets.
             keys = ("id", "success", "errorCode", "relayTriggered")
             return {k: resp.get(k) for k in keys if k in resp}
         return None
