@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Awaitable, Callable
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
@@ -14,8 +13,13 @@ from .data import RemootioConfigEntry
 from .entity import RemootioEntity
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RemootioButtonDescription(ButtonEntityDescription):
+    """Describes a Remootio button action.
+
+    kw_only=True avoids dataclass init ordering issues with base description defaults.
+    """
+
     action: str
 
 
