@@ -10,8 +10,8 @@ import base64
 import json
 import secrets
 import time
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import asdict, dataclass, is_dataclass
+from typing import Any, Callable
 
 import aiohttp
 import async_timeout
@@ -141,7 +141,7 @@ class RemootioClient:
         self.last_response: dict[str, Any] | None = None
 
         self._last_pong_monotonic: float | None = None
-        self._update_callback: callable | None = None
+        self._update_callback: Callable[[dict[str, Any]], None] | None = None
 
     @property
     def host(self) -> str:
@@ -151,21 +151,39 @@ class RemootioClient:
     def port(self) -> int:
         return self._port
 
-    def set_update_callback(self, cb: callable) -> None:
+    def set_update_callback(self, cb: Callable[[dict[str, Any]], None]) -> None:
         self._update_callback = cb
 
     def _push_update(self) -> None:
+        """Push state to coordinator/callback.
+
+        MUST NOT raise (background task safety).
+        """
         if self._update_callback is None:
             return
-        self._update_callback(self.as_dict())
+        try:
+            self._update_callback(self.as_dict())
+        except Exception as err:  # noqa: BLE001
+            # Never let callback errors crash the websocket runner
+            LOGGER.debug("Remootio update callback failed: %s", err)
 
     def as_dict(self) -> dict[str, Any]:
+        def _to_dict(obj: Any) -> Any:
+            if obj is None:
+                return None
+            if is_dataclass(obj):
+                return asdict(obj)
+            try:
+                return vars(obj)
+            except TypeError:
+                return str(obj)
+
         return {
             "connected": self.connected,
             "authenticated": self.authenticated,
             "host": self._host,
             "port": self._port,
-            "server_hello": self.server_hello.__dict__ if self.server_hello else None,
+            "server_hello": _to_dict(self.server_hello),
             "state": self.state,
             "t100ms": self.t100ms,
             "relay_triggered": self.relay_triggered,
@@ -214,7 +232,7 @@ class RemootioClient:
         try:
             async with async_timeout.timeout(timeout):
                 await self._ready_event.wait()
-        except TimeoutError as err:
+        except (asyncio.TimeoutError, TimeoutError) as err:
             raise RemootioCommunicationError("Timed out waiting for Remootio session") from err
 
     async def _disconnect(self) -> None:
@@ -237,7 +255,8 @@ class RemootioClient:
             self._ping_task = None
 
         if self._ws is not None and not self._ws.closed:
-            await self._ws.close()
+            with contextlib.suppress(Exception):
+                await self._ws.close()
 
         self._ws = None
         self._session_key = None
@@ -352,7 +371,10 @@ class RemootioClient:
         ws = self._ws
 
         while not self._stop_event.is_set():
-            msg = await ws.receive(timeout=self._ping_interval + 30)
+            try:
+                msg = await ws.receive(timeout=self._ping_interval + 30)
+            except asyncio.TimeoutError as err:
+                raise RemootioCommunicationError(f"Receive timeout: {err}") from err
 
             if msg.type == aiohttp.WSMsgType.TEXT:
                 await self._handle_text(msg.data)
@@ -634,6 +656,7 @@ class RemootioClient:
             recv_task = asyncio.create_task(receiver())
             try:
                 response = await client.async_send_action(ACTION_QUERY)
+                assert client.server_hello is not None
                 return client.server_hello, response
             finally:
                 recv_task.cancel()
