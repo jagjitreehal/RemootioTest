@@ -17,8 +17,13 @@ from .data import RemootioConfigEntry
 from .entity import RemootioEntity
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RemootioBinarySensorDescription(BinarySensorEntityDescription):
+    """Describes a Remootio binary sensor.
+
+    kw_only=True avoids dataclass init ordering issues with base description defaults.
+    """
+
     value_fn: Callable[[dict[str, Any]], bool | None]
 
 
