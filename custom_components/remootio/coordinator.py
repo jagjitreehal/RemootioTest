@@ -35,18 +35,27 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client.set_update_callback(self.async_set_updated_data)
 
     async def async_start(self) -> None:
+        """Start the client without blocking HA setup on a ready session."""
         await self.client.async_start()
-        await self.client.async_wait_ready(timeout=20)
+        # Publish an initial snapshot so platforms can load entities immediately.
+        # Entities will show unavailable until the websocket session becomes ready.
+        self.async_set_updated_data(self.client.as_dict())
 
     async def async_stop(self) -> None:
         await self.client.async_stop()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch data from the device (QUERY)."""
+        """Fetch data from the device (QUERY) as a fallback safety net."""
         try:
-            await self.client.async_wait_ready(timeout=20)
+            # Don't fail coordinator updates just because we're still connecting.
+            try:
+                await self.client.async_wait_ready(timeout=5)
+            except RemootioCommunicationError:
+                return self.client.as_dict()
+
             await self.client.async_query()
             return self.client.as_dict()
+
         except RemootioAuthenticationError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except RemootioCommunicationError as err:
