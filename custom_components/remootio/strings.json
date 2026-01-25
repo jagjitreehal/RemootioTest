@@ -1,0 +1,65 @@
+{
+  "title": "Remootio",
+  "config": {
+    "flow_title": "Remootio",
+    "step": {
+      "user": {
+        "title": "Connect to Remootio",
+        "description": "Enter the Remootio Websocket API v3 connection details.\n\nTips:\n- Give your Remootio a fixed IP (DHCP reservation recommended).\n- In the Remootio mobile app, enable API/Websocket access and copy the API Auth Key + API Secret Key (hex).\n- Default port is 8080.\n\nIf your device supports discovery, Host/Port may auto-fill via Zeroconf.",
+        "data": {
+          "host": "Host / IP address",
+          "port": "Port",
+          "api_auth_key": "API Auth Key (hex)",
+          "api_secret_key": "API Secret Key (hex)",
+          "name": "Name (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "auth": "Authentication failed (check API keys)",
+      "invalid_key_format": "Invalid key format (must be hex)",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Remootio options",
+        "description": "Adjust how Home Assistant represents your Remootio device.\n\n- Device class changes the icon/label semantics (Gate vs Garage vs Door).\n- TRIGGER fallback is useful when no physical sensor is installed.",
+        "data": {
+          "cover_device_class": "Cover type (Gate / Garage / Door)",
+          "use_trigger_when_no_sensor": "Use TRIGGER when no sensor is installed (recommended)",
+          "create_secondary_relay_button": "Create secondary relay button",
+          "ping_interval": "Ping interval (seconds)",
+          "poll_interval": "Poll interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "trigger": { "name": "Trigger" },
+      "trigger_secondary": { "name": "Trigger secondary" },
+      "open": { "name": "Open" },
+      "close": { "name": "Close" },
+      "restart": { "name": "Restart" },
+      "query": { "name": "Refresh" }
+    },
+    "sensor": {
+      "state": { "name": "Gate state" },
+      "uptime": { "name": "Uptime" },
+      "last_event_type": { "name": "Last event" },
+      "last_event_cnt": { "name": "Event counter" },
+      "last_error": { "name": "Last error" },
+      "last_error_time": { "name": "Last error time" }
+    },
+    "binary_sensor": {
+      "connected": { "name": "Connected" },
+      "relay_triggered": { "name": "Relay triggered" }
+    }
+  }
+}
