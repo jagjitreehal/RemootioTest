@@ -21,14 +21,17 @@ from .const import (
     CONF_PORT,
     CONF_REMOOTIO_MODEL,
     CONF_SERIAL,
+    DEFAULT_COVER_DEVICE_CLASS,
     DEFAULT_PING_INTERVAL,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_PORT,
     DOMAIN,
+    OPTION_COVER_DEVICE_CLASS,
     OPTION_CREATE_SECONDARY_RELAY_BUTTON,
     OPTION_PING_INTERVAL,
     OPTION_POLL_INTERVAL,
     OPTION_USE_TRIGGER_WHEN_NO_SENSOR,
+    VALID_COVER_DEVICE_CLASSES,
 )
 
 
@@ -77,7 +80,7 @@ class RemootioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             try:
                 session = async_get_clientsession(self.hass)
-                hello, query_resp = await RemootioClient.async_test_connection(
+                hello, _query_resp = await RemootioClient.async_test_connection(
                     session=session,
                     host=host,
                     port=int(port),
@@ -101,7 +104,6 @@ class RemootioConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_REMOOTIO_MODEL: model,
                 }
 
-                # Note: options are configured via the Options Flow after setup.
                 return self.async_create_entry(title=title, data=data)
 
             except ValueError:
@@ -156,6 +158,15 @@ class RemootioOptionsFlowHandler(config_entries.OptionsFlow):
 
         schema = vol.Schema(
             {
+                vol.Optional(
+                    OPTION_COVER_DEVICE_CLASS,
+                    default=options.get(OPTION_COVER_DEVICE_CLASS, DEFAULT_COVER_DEVICE_CLASS),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=VALID_COVER_DEVICE_CLASSES,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
                 vol.Optional(
                     OPTION_USE_TRIGGER_WHEN_NO_SENSOR,
                     default=options.get(OPTION_USE_TRIGGER_WHEN_NO_SENSOR, True),
