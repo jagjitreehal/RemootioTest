@@ -5,8 +5,7 @@ Local, push-based integration for the **Remootio** smart gate / garage door cont
 This integration talks directly to your Remootio over your LAN using Remootio's **Websocket API v3** (port **8080** by default).
 
 **Upstream docs (Remootio):**
-- https://docs.remootio.com/WebsocketApiDocs.pdf
-- https://github.com/remootio/remootio-api-documentation/blob/main/websocket_api_v3_specification.md
+- https://github.com/remootio/remootio-api-documentation/blob/master/websocket_api_v3_specification.md
 
 ## Features
 
