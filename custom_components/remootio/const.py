@@ -24,6 +24,11 @@ OPTION_CREATE_SECONDARY_RELAY_BUTTON = "create_secondary_relay_button"
 OPTION_PING_INTERVAL = "ping_interval"
 OPTION_POLL_INTERVAL = "poll_interval"
 
+# New: allow UI semantics to match the physical install
+OPTION_COVER_DEVICE_CLASS = "cover_device_class"
+DEFAULT_COVER_DEVICE_CLASS = "gate"
+VALID_COVER_DEVICE_CLASSES: list[str] = ["gate", "garage", "door"]
+
 STATE_OPEN = "open"
 STATE_CLOSED = "closed"
 STATE_NO_SENSOR = "no sensor"
