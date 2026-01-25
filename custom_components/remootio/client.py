@@ -277,19 +277,43 @@ class RemootioClient:
         self._pending.clear()
         self._push_update()
 
+    async def _request_reconnect(self, *, reason: str = "") -> None:
+        """Force the current websocket to close so the runner reconnects."""
+        ws = self._ws
+        if ws is None or ws.closed:
+            return
+        if reason:
+            LOGGER.debug("Remootio reconnect requested: %s", reason)
+        try:
+            await ws.close()
+        except Exception as err:  # noqa: BLE001
+            LOGGER.debug("Failed to close websocket during reconnect request: %s", err)
+
     async def _run(self) -> None:
         backoff = 1
         while not self._stop_event.is_set():
             try:
                 await self._connect_and_run_session()
                 backoff = 1
+
             except asyncio.CancelledError:
-                break
+                # CancelledError can happen during device reboot / socket teardown.
+                # Only stop the runner when we explicitly requested stop.
+                if self._stop_event.is_set():
+                    break
+
+                self._set_error("Websocket session cancelled unexpectedly; reconnecting")
+                await self._disconnect()
+                await asyncio.sleep(min(5, backoff))
+                backoff = min(60, backoff * 2)
+                continue
+
             except RemootioAuthenticationError as err:
                 self._set_error(str(err))
                 await self._disconnect()
                 await asyncio.sleep(min(60, backoff))
                 backoff = min(60, backoff * 2)
+
             except Exception as err:  # noqa: BLE001
                 self._set_error(f"{type(err).__name__}: {err}")
                 await self._disconnect()
@@ -389,6 +413,7 @@ class RemootioClient:
 
             if msg.type == aiohttp.WSMsgType.ERROR:
                 raise RemootioCommunicationError(f"Websocket error: {ws.exception()}")
+
         return
 
     async def _ping_loop(self) -> None:
@@ -442,9 +467,11 @@ class RemootioClient:
         if ftype == "PONG":
             self._last_pong_monotonic = time.monotonic()
             return
+
         if ftype == "ERROR":
             msg = str(frame.get("errorMessage", "error"))
             self._set_error(msg)
+            # Keep existing behaviour: treat ERROR as auth/session-fatal.
             raise RemootioAuthenticationError(msg)
 
         if ftype != "ENCRYPTED":
@@ -476,6 +503,7 @@ class RemootioClient:
                 resp_id = int(resp.get("id"))
             except Exception:  # noqa: BLE001
                 resp_id = None
+
             if resp_id is not None and resp_id in self._pending:
                 fut = self._pending.pop(resp_id)
                 if not fut.done():
@@ -522,6 +550,7 @@ class RemootioClient:
         iv = _b64d(iv_b64)
         ciphertext = _b64d(payload_b64)
         plaintext = _aes_cbc_decrypt(aes_key, iv, ciphertext)
+
         try:
             return json.loads(plaintext.decode("utf-8"))
         except Exception as err:  # noqa: BLE001
@@ -583,7 +612,19 @@ class RemootioClient:
         return await self.async_send_action(ACTION_CLOSE, duration=duration)
 
     async def async_restart(self) -> dict[str, Any]:
-        return await self.async_send_action(ACTION_RESTART)
+        """Restart the Remootio device.
+
+        The device may reboot before replying, so timeouts/disconnects are expected.
+        We also force a reconnect to recover quickly.
+        """
+        resp: dict[str, Any] = {}
+        try:
+            resp = await self.async_send_action(ACTION_RESTART)
+        except RemootioCommunicationError as err:
+            LOGGER.debug("Restart likely interrupted response: %s", err)
+        finally:
+            await self._request_reconnect(reason="device restart requested")
+        return resp
 
     @classmethod
     async def async_test_connection(
