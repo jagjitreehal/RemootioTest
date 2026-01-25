@@ -42,6 +42,14 @@ In the Remootio mobile app, enable the **Remootio Websocket API** and note down:
 
 Then add the integration in Home Assistant and enter these values in the UI.
 
+## Options
+
+After setup, you can configure options in *Settings → Devices & services → Remootio → Configure*:
+- **Use trigger when no sensor**: treat TRIGGER as toggle when the device reports "no sensor".
+- **Create secondary relay button**: adds a button entity for the secondary relay.
+- **Ping interval**: keepalive interval (seconds).
+- **Poll interval**: fallback polling interval (seconds) to refresh state.
+
 ## Entities
 
 **Cover**
@@ -83,3 +91,16 @@ The cover entity exposes two entity services:
 ## License
 
 MIT
+
+## Development
+
+This repository is a Home Assistant custom integration. For local development, install dependencies
+from `requirements.txt` and run linting with `ruff`:
+
+```bash
+pip install -r requirements.txt
+ruff check custom_components
+```
+
+Local Home Assistant configuration and devcontainer settings are intentionally not tracked; use
+your own environment setup when developing.

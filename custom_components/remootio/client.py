@@ -58,7 +58,7 @@ def _b64d(data: str) -> bytes:
 
 
 def _json_dumps(obj: Any) -> str:
-    # Compact + stable ordering based on insertion order.
+    """Serialize JSON with compact separators."""
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=True)
 
 
@@ -194,6 +194,15 @@ class RemootioClient:
             "last_response": self.last_response,
         }
 
+    @staticmethod
+    def _parse_server_hello(payload: dict[str, Any]) -> ServerHello:
+        return ServerHello(
+            api_version=int(payload.get("apiVersion", 0)),
+            message=str(payload.get("message", "")),
+            serial_number=str(payload.get("serialNumber", "")),
+            remootio_version=str(payload.get("remootioVersion", "")),
+        )
+
     async def async_start(self) -> None:
         if self._runner_task and not self._runner_task.done():
             return
@@ -319,12 +328,7 @@ class RemootioClient:
         hello = await self._recv_json(timeout=10)
         if hello.get("type") != "SERVER_HELLO":
             raise RemootioCommunicationError(f"Unexpected HELLO response: {hello}")
-        self.server_hello = ServerHello(
-            api_version=int(hello.get("apiVersion", 0)),
-            message=str(hello.get("message", "")),
-            serial_number=str(hello.get("serialNumber", "")),
-            remootio_version=str(hello.get("remootioVersion", "")),
-        )
+        self.server_hello = self._parse_server_hello(hello)
         self._push_update()
 
         # AUTH
@@ -519,13 +523,13 @@ class RemootioClient:
         ciphertext = _b64d(payload_b64)
         plaintext = _aes_cbc_decrypt(aes_key, iv, ciphertext)
         try:
-            return json.loads(plaintext.decode("latin-1"))
+            return json.loads(plaintext.decode("utf-8"))
         except Exception as err:  # noqa: BLE001
             raise RemootioCommunicationError(f"Failed to decode payload JSON: {err}") from err
 
     def _encrypt_payload(self, payload: dict[str, Any], *, aes_key: bytes) -> dict[str, Any]:
         iv = secrets.token_bytes(16)
-        plaintext = _json_dumps(payload).encode("latin-1")
+        plaintext = _json_dumps(payload).encode("utf-8")
         ciphertext = _aes_cbc_encrypt(aes_key, iv, plaintext)
 
         data = {"iv": _b64e(iv), "payload": _b64e(ciphertext)}
@@ -625,12 +629,7 @@ class RemootioClient:
             hello = await client._recv_json(timeout=10)
             if hello.get("type") != "SERVER_HELLO":
                 raise RemootioCommunicationError(f"Unexpected HELLO response: {hello}")
-            client.server_hello = ServerHello(
-                api_version=int(hello.get("apiVersion", 0)),
-                message=str(hello.get("message", "")),
-                serial_number=str(hello.get("serialNumber", "")),
-                remootio_version=str(hello.get("remootioVersion", "")),
-            )
+            client.server_hello = client._parse_server_hello(hello)
 
             await client._send_basic({"type": "AUTH"})
             challenge_frame = await client._recv_json(timeout=10)
