@@ -47,6 +47,9 @@ class RemootioCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from the device (QUERY) as a fallback safety net."""
         try:
+            await self.client.async_ensure_running()
+            if not self.client.connected:
+                await self.client.async_request_reconnect(reason="poll update while disconnected")
             # Don't fail coordinator updates just because we're still connecting.
             try:
                 await self.client.async_wait_ready(timeout=5)

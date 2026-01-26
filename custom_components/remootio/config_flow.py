@@ -28,6 +28,7 @@ from .const import (
     DOMAIN,
     OPTION_COVER_DEVICE_CLASS,
     OPTION_CREATE_SECONDARY_RELAY_BUTTON,
+    OPTION_OPEN_TOO_LONG_MINUTES,
     OPTION_PING_INTERVAL,
     OPTION_POLL_INTERVAL,
     OPTION_USE_TRIGGER_WHEN_NO_SENSOR,
@@ -186,6 +187,12 @@ class RemootioOptionsFlowHandler(config_entries.OptionsFlow):
                     default=options.get(OPTION_POLL_INTERVAL, DEFAULT_POLL_INTERVAL),
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(min=15, max=600, mode=selector.NumberSelectorMode.BOX)
+                ),
+                vol.Optional(
+                    OPTION_OPEN_TOO_LONG_MINUTES,
+                    default=options.get(OPTION_OPEN_TOO_LONG_MINUTES, 0),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(min=0, max=1440, mode=selector.NumberSelectorMode.BOX)
                 ),
             }
         )

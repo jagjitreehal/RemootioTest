@@ -35,7 +35,8 @@
           "use_trigger_when_no_sensor": "Use TRIGGER when no sensor is installed (recommended)",
           "create_secondary_relay_button": "Create secondary relay button",
           "ping_interval": "Ping interval (seconds)",
-          "poll_interval": "Poll interval (seconds)"
+          "poll_interval": "Poll interval (seconds)",
+          "open_too_long_minutes": "Alert when open longer than (minutes)"
         }
       }
     }
@@ -52,6 +53,7 @@
     "sensor": {
       "state": { "name": "Gate state" },
       "uptime": { "name": "Uptime" },
+      "open_duration": { "name": "Open duration" },
       "last_event_type": { "name": "Last event" },
       "last_event_cnt": { "name": "Event counter" },
       "last_error": { "name": "Last error" },
@@ -59,7 +61,8 @@
     },
     "binary_sensor": {
       "connected": { "name": "Connected" },
-      "relay_triggered": { "name": "Relay triggered" }
+      "relay_triggered": { "name": "Relay triggered" },
+      "open_too_long": { "name": "Open too long" }
     }
   }
 }

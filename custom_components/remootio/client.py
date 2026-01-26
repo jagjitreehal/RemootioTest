@@ -26,6 +26,7 @@ from .const import (
     ACTION_TRIGGER,
     ACTION_TRIGGER_SECONDARY,
     LOGGER,
+    STATE_OPEN,
 )
 
 
@@ -139,6 +140,7 @@ class RemootioClient:
         self.last_event: dict[str, Any] | None = None
         self.last_event_cnt: int | None = None
         self.last_response: dict[str, Any] | None = None
+        self._open_since: float | None = None
 
         self._last_pong_monotonic: float | None = None
         self._update_callback: Callable[[dict[str, Any]], None] | None = None
@@ -192,7 +194,22 @@ class RemootioClient:
             "last_event": self.last_event,
             "last_event_cnt": self.last_event_cnt,
             "last_response": self.last_response,
+            "open_since": self._open_since,
+            "open_duration_seconds": self._open_duration_seconds(),
         }
+
+    @property
+    def runner_active(self) -> bool:
+        return self._runner_task is not None and not self._runner_task.done()
+
+    async def async_ensure_running(self) -> None:
+        """Ensure the runner task is active."""
+        if not self.runner_active:
+            await self.async_start()
+
+    async def async_request_reconnect(self, *, reason: str = "") -> None:
+        """Request a reconnect of the websocket session."""
+        await self._request_reconnect(reason=reason)
 
     @staticmethod
     def _parse_server_hello(payload: dict[str, Any]) -> ServerHello:
@@ -202,6 +219,21 @@ class RemootioClient:
             serial_number=str(payload.get("serialNumber", "")),
             remootio_version=str(payload.get("remootioVersion", "")),
         )
+
+    def _open_duration_seconds(self) -> int | None:
+        if self._open_since is None:
+            return None
+        return max(0, int(time.time() - self._open_since))
+
+    def _update_state(self, new_state: str | None) -> None:
+        if new_state is None:
+            return
+        self.state = new_state
+        if new_state == STATE_OPEN:
+            if self._open_since is None:
+                self._open_since = time.time()
+            return
+        self._open_since = None
 
     async def async_start(self) -> None:
         if self._runner_task and not self._runner_task.done():
@@ -250,6 +282,7 @@ class RemootioClient:
         self.connected = False
         self.authenticated = False
         self._ready_event.clear()
+        self._open_since = None
 
         if self._receiver_task:
             self._receiver_task.cancel()
@@ -490,7 +523,7 @@ class RemootioClient:
             resp = payload["response"]
             self.last_response = resp
 
-            self.state = resp.get("state", self.state)
+            self._update_state(resp.get("state", self.state))
             self.t100ms = resp.get("t100ms", self.t100ms)
             self.relay_triggered = resp.get("relayTriggered", self.relay_triggered)
 
@@ -515,7 +548,7 @@ class RemootioClient:
         if "event" in payload:
             event = payload["event"]
             self.last_event = event
-            self.state = event.get("state", self.state)
+            self._update_state(event.get("state", self.state))
             self.t100ms = event.get("t100ms", self.t100ms)
 
             cnt = event.get("cnt")

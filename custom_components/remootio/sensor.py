@@ -49,6 +49,16 @@ def _last_error_time(data: dict[str, Any]) -> datetime | None:
         return None
 
 
+def _open_duration(data: dict[str, Any]) -> int | None:
+    value = data.get("open_duration_seconds")
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 SENSORS: tuple[RemootioSensorDescription, ...] = (
     RemootioSensorDescription(
         key="state",
@@ -62,6 +72,13 @@ SENSORS: tuple[RemootioSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         value_fn=_uptime_seconds,
+    ),
+    RemootioSensorDescription(
+        key="open_duration",
+        translation_key="open_duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        value_fn=_open_duration,
     ),
     RemootioSensorDescription(
         key="last_event_type",

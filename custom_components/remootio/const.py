@@ -23,6 +23,7 @@ OPTION_USE_TRIGGER_WHEN_NO_SENSOR = "use_trigger_when_no_sensor"
 OPTION_CREATE_SECONDARY_RELAY_BUTTON = "create_secondary_relay_button"
 OPTION_PING_INTERVAL = "ping_interval"
 OPTION_POLL_INTERVAL = "poll_interval"
+OPTION_OPEN_TOO_LONG_MINUTES = "open_too_long_minutes"
 
 # New: allow UI semantics to match the physical install
 OPTION_COVER_DEVICE_CLASS = "cover_device_class"
